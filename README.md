@@ -12,7 +12,7 @@ Each run is a short batch job:
 2. **Record.** Upsert one record per product and append a snapshot of price, total sales, rating and commission. The last 30 days of snapshots live inside the product record, so a run costs one read and one write per product.
 3. **Filter.** Drop products that fail any rule below.
 4. **Score.** Rank what is left from 0 to 100.
-5. **Review.** Create a short affiliate link for the top N of each category and send the list to a private Telegram chat (or print it). Nothing is published automatically.
+5. **Review.** Create a short affiliate link for the top N of each category, write a ready-to-share post for each one, and send them to a private Telegram chat (or print them). Nothing is published automatically.
 
 ### Filters
 
@@ -44,6 +44,28 @@ Weights are set per category in `src/main/resources/categories.json` and must ad
 
 On the first run there is no history yet, so velocity is estimated from total sales and the list leans on the reported discount. The ranking gets sharper after about a week of runs.
 
+### Posts
+
+Each offer in the review comes as the product picture with a caption ready to copy into a WhatsApp channel (`*text*` is bold there):
+
+```
+MENOR PREÇO DOS ÚLTIMOS 30 DIAS
+
+*Product name*
+
+🔥 De *R$279,99* por *R$179*
+
+🛒 https://affiliate-link
+
+📲 Link do grupo de ofertas:
+https://channel-invite-link
+```
+
+- The headline is "lowest price in 30 days" when that is true; otherwise one of the category's `hooks`, picked per product.
+- The "from" price is the product's own 30-day median once there is a week of history, so a post never advertises an inflated list price. Before that it comes from the marketplace's reported discount, and below 5% off only the current price is shown.
+- The invite link comes from `INVITE_LINKS`, one per category.
+- The wording lives in `src/main/resources/post-template.json` and the category hooks in `categories.json`. They are in Brazilian Portuguese because that is the audience; everything else in the project is in English.
+
 ## Requirements
 
 - Java 21 and Maven 3.9
@@ -66,6 +88,8 @@ All settings come from environment variables. Secrets never go in the repository
 | `TRACKING_TAG` | no | `review` | first sub id on every affiliate link; the category key is the second |
 | `CATEGORIES_FILE` | no | bundled file | path to your own `categories.json` |
 | `PAGES_PER_QUERY` | no | `1` | pages of 50 offers per keyword and category id |
+| `INVITE_LINKS` | no | | channel invite link per category, e.g. `home=https://...,tech=https://...` |
+| `POST_TEMPLATE_FILE` | no | bundled file | path to your own `post-template.json` |
 
 ## Run locally
 
@@ -103,7 +127,7 @@ One-time setup in a dedicated Google Cloud project:
 3. Create the secrets `shopee-app-id` and `shopee-app-secret` (and `telegram-bot-token` and `telegram-chat-id` if you use Telegram).
 4. Create two service accounts: a runtime account with Firestore User and Secret Manager Secret Accessor, and a deploy account with Cloud Run Admin, Artifact Registry Writer and Service Account User on the runtime account.
 5. Create a Workload Identity pool and provider for GitHub, limited to this repository, and let it impersonate the deploy account.
-6. Add these repository variables in GitHub: `GCP_PROJECT_ID`, `GCP_REGION` (default `southamerica-east1`), `GCP_WIF_PROVIDER`, `GCP_DEPLOY_SA`, `GCP_RUNTIME_SA`, and `TELEGRAM_ENABLED=true` if you use Telegram.
+6. Add these repository variables in GitHub: `GCP_PROJECT_ID`, `GCP_REGION` (default `southamerica-east1`), `GCP_WIF_PROVIDER`, `GCP_DEPLOY_SA`, `GCP_RUNTIME_SA`, `TELEGRAM_ENABLED=true` if you use Telegram, and `INVITE_LINKS` for the post footer.
 
 Then schedule the job, for example every two hours from 8:00 to 22:00 in São Paulo time:
 
@@ -141,6 +165,7 @@ src/main/java/dev/dealscout
   config/                      settings from the environment, categories file
   domain/                      Product, Snapshot, Offer, Category, Weights
   domain/scoring/              filters and score (pure functions of the history)
+  domain/post/                 post text for each offer
   application/                 CollectOffersService, the use case
   application/port/in/         CollectOffersUseCase
   application/port/out/        OfferSource, AffiliateLinks, ProductRepository, ReviewNotifier

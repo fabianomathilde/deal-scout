@@ -2,23 +2,65 @@
   {
     "key": "home",
     "label": "Home",
-    "keywords": ["air fryer", "organizador", "panela", "aspirador", "jogo de cama", "luminaria"],
-    "sourceCategories": { "shopee": [] },
+    "keywords": [
+      "air fryer",
+      "organizador",
+      "panela",
+      "aspirador",
+      "jogo de cama",
+      "luminaria"
+    ],
+    "sourceCategories": {
+      "shopee": []
+    },
     "minTotalSales": 300,
     "minRating": 4.5,
     "minEarning": 1.0,
     "topN": 10,
-    "weights": { "discount": 0.25, "velocity": 0.30, "earning": 0.25, "trust": 0.10, "novelty": 0.10 }
+    "weights": {
+      "discount": 0.25,
+      "velocity": 0.3,
+      "earning": 0.25,
+      "trust": 0.1,
+      "novelty": 0.1
+    },
+    "hooks": [
+      "ACHADINHO PRA CASA",
+      "PRA DEIXAR A CASA EM ORDEM",
+      "OFERTA BOA PRA CASA",
+      "QUEM TEM CASA VAI QUERER"
+    ]
   },
   {
     "key": "tech",
     "label": "Tech",
-    "keywords": ["fone bluetooth", "smartwatch", "carregador", "mouse", "teclado", "power bank"],
-    "sourceCategories": { "shopee": [] },
+    "keywords": [
+      "fone bluetooth",
+      "smartwatch",
+      "carregador",
+      "mouse",
+      "teclado",
+      "power bank"
+    ],
+    "sourceCategories": {
+      "shopee": []
+    },
     "minTotalSales": 100,
     "minRating": 4.5,
     "minEarning": 1.0,
     "topN": 10,
-    "weights": { "discount": 0.35, "velocity": 0.20, "earning": 0.15, "trust": 0.20, "novelty": 0.10 }
+    "weights": {
+      "discount": 0.35,
+      "velocity": 0.2,
+      "earning": 0.15,
+      "trust": 0.2,
+      "novelty": 0.1
+    },
+    "hooks": [
+      "ACHADINHO TECH",
+      "TECNOLOGIA COM PREÇO BAIXO",
+      "PRA QUEM CURTE TECNOLOGIA",
+      "UPGRADE NO SETUP"
+    ]
   }
 ]

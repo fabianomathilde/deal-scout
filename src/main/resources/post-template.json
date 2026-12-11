@@ -1,0 +1,8 @@
+{
+  "lowestPriceHook": "MENOR PREÇO DOS ÚLTIMOS 30 DIAS",
+  "priceFromTo": "🔥 De *{from}* por *{to}*",
+  "priceOnly": "🔥 Por *{to}*",
+  "link": "🛒 {link}",
+  "inviteLabel": "📲 Link do grupo de ofertas:",
+  "maxNameLength": 80
+}

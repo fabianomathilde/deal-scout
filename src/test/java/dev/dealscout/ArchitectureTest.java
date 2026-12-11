@@ -21,7 +21,7 @@ class ArchitectureTest {
   void dependenciesPointInwards() {
     onionArchitecture()
         .domainModels("dev.dealscout.domain")
-        .domainServices("dev.dealscout.domain.scoring..")
+        .domainServices("dev.dealscout.domain.scoring..", "dev.dealscout.domain.post..")
         .applicationServices("dev.dealscout.application..")
         .adapter("shopee", "dev.dealscout.adapter.out.shopee..")
         .adapter("firestore", "dev.dealscout.adapter.out.firestore..")

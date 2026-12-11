@@ -135,7 +135,7 @@ public class Scorer {
         salesPerDay(product), latest.price() * latest.commissionRate());
   }
 
-  static boolean hasEnoughHistory(Product product) {
+  public static boolean hasEnoughHistory(Product product) {
     List<Snapshot> s = product.snapshots();
     return s.size() >= 3
         && Duration.between(s.get(0).at(), s.get(s.size() - 1).at()).compareTo(MIN_HISTORY) >= 0;

@@ -11,10 +11,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import dev.dealscout.adapter.out.memory.InMemoryProductRepository;
 import dev.dealscout.application.port.out.AffiliateLinks;
 import dev.dealscout.application.port.out.OfferSource;
+import dev.dealscout.application.port.out.ReviewItem;
 import dev.dealscout.application.port.out.ReviewNotifier;
 import dev.dealscout.domain.Category;
 import dev.dealscout.domain.Offer;
 import dev.dealscout.domain.Product;
+import dev.dealscout.domain.post.PostComposer;
+import dev.dealscout.domain.post.PostTemplate;
 import dev.dealscout.domain.scoring.ScoredOffer;
 import java.time.Clock;
 import java.time.ZoneOffset;
@@ -27,10 +30,13 @@ import org.junit.jupiter.api.Test;
 class CollectOffersServiceTest {
 
   private final InMemoryProductRepository repository = new InMemoryProductRepository();
-  private final List<List<ScoredOffer>> sent = new ArrayList<>();
+  private final List<List<ReviewItem>> sent = new ArrayList<>();
   private final List<List<String>> linkTags = new ArrayList<>();
 
-  private final ReviewNotifier notifier = (Category category, List<ScoredOffer> offers) -> sent.add(offers);
+  private static final PostComposer POSTS = new PostComposer(new PostTemplate(
+      "LOWEST", "De *{from}* por *{to}*", "Por *{to}*", "Link {link}", "Group:", 80));
+
+  private final ReviewNotifier notifier = (Category category, List<ReviewItem> items) -> sent.add(items);
 
   private final AffiliateLinks links = new AffiliateLinks() {
     @Override
@@ -61,7 +67,8 @@ class CollectOffersServiceTest {
 
   private CollectOffersService service(OfferSource source, ReviewNotifier notifier) {
     return new CollectOffersService(List.of(source), List.of(links), repository, notifier,
-        Clock.fixed(NOW, ZoneOffset.UTC), "review");
+        Clock.fixed(NOW, ZoneOffset.UTC), "review", POSTS,
+        Map.of("home", "https://chat.example/home"));
   }
 
   private Product stored(String id) {
@@ -83,6 +90,9 @@ class CollectOffersServiceTest {
     assertEquals(3, result.get("home").size());
     assertEquals(1, sent.size());
     assertEquals(List.of("review", "home"), linkTags.get(0));
+    String post = sent.get(0).get(0).post().text();
+    assertTrue(post.contains("Link https://s.example/"), post);
+    assertTrue(post.endsWith("Group:\nhttps://chat.example/home"), post);
     for (ScoredOffer offer : result.get("home")) {
       Product saved = stored(offer.product().id());
       assertNotNull(saved.affiliateUrl());
@@ -106,7 +116,7 @@ class CollectOffersServiceTest {
 
   @Test
   void keepsSnapshotsWhenTheNotificationFails() {
-    ReviewNotifier failing = (category, offers) -> {
+    ReviewNotifier failing = (category, items) -> {
       throw new IllegalStateException("down");
     };
 
@@ -131,7 +141,8 @@ class CollectOffersServiceTest {
     };
     CollectOffersService service = new CollectOffersService(
         List.of(broken, source(List.of(offer(1, 100, 5000, 4.9, 0.3)))), List.of(links), repository,
-        notifier, Clock.fixed(NOW, ZoneOffset.UTC), "review");
+        notifier, Clock.fixed(NOW, ZoneOffset.UTC), "review", POSTS,
+        Map.of("home", "https://chat.example/home"));
 
     assertEquals(1, service.collect(List.of(category())).get("home").size());
   }

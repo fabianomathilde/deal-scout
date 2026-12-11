@@ -4,10 +4,12 @@ import dev.dealscout.application.port.in.CollectOffersUseCase;
 import dev.dealscout.application.port.out.AffiliateLinks;
 import dev.dealscout.application.port.out.OfferSource;
 import dev.dealscout.application.port.out.ProductRepository;
+import dev.dealscout.application.port.out.ReviewItem;
 import dev.dealscout.application.port.out.ReviewNotifier;
 import dev.dealscout.domain.Category;
 import dev.dealscout.domain.Offer;
 import dev.dealscout.domain.Product;
+import dev.dealscout.domain.post.PostComposer;
 import dev.dealscout.domain.scoring.ScoredOffer;
 import dev.dealscout.domain.scoring.Scorer;
 import java.time.Clock;
@@ -34,9 +36,15 @@ public class CollectOffersService implements CollectOffersUseCase {
   private final ReviewNotifier notifier;
   private final Clock clock;
   private final String trackingTag;
+  private final PostComposer posts;
+  private final Map<String, String> inviteLinks;
 
+  /**
+   * @param inviteLinks channel invite link by category key, added to the end of each post
+   */
   public CollectOffersService(List<OfferSource> sources, List<AffiliateLinks> affiliateLinks,
-      ProductRepository products, ReviewNotifier notifier, Clock clock, String trackingTag) {
+      ProductRepository products, ReviewNotifier notifier, Clock clock, String trackingTag,
+      PostComposer posts, Map<String, String> inviteLinks) {
     this.sources = List.copyOf(sources);
     this.affiliateLinks = affiliateLinks.stream()
         .collect(Collectors.toMap(AffiliateLinks::source, Function.identity()));
@@ -44,6 +52,8 @@ public class CollectOffersService implements CollectOffersUseCase {
     this.notifier = notifier;
     this.clock = clock;
     this.trackingTag = trackingTag;
+    this.posts = posts;
+    this.inviteLinks = Map.copyOf(inviteLinks);
   }
 
   @Override
@@ -81,7 +91,10 @@ public class CollectOffersService implements CollectOffersUseCase {
 
     boolean notified = false;
     try {
-      notifier.send(category, top);
+      List<ReviewItem> items = top.stream()
+          .map(offer -> new ReviewItem(offer, posts.compose(category, offer, inviteLinks.get(category.key()))))
+          .toList();
+      notifier.send(category, items);
       notified = true;
     } catch (RuntimeException e) {
       // Keep the snapshots even when the review message fails; the offers stay eligible.

@@ -28,4 +28,16 @@ class CategoryLoaderTest {
     assertEquals("firestore", settings.store());
     assertFalse(settings.telegramEnabled());
   }
+
+  @Test
+  void loadsTheBundledPostTemplate() {
+    assertEquals("🛒 {link}", CategoryLoader.loadPostTemplate(null).link());
+  }
+
+  @Test
+  void parsesInviteLinksPerCategory() {
+    assertEquals(Map.of("home", "https://a.example/x", "tech", "https://b.example/y"),
+        Settings.parseInviteLinks("home=https://a.example/x, tech=https://b.example/y"));
+    assertThrows(IllegalStateException.class, () -> Settings.parseInviteLinks("home"));
+  }
 }

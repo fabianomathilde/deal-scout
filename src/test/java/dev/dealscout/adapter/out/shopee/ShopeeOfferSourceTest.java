@@ -49,7 +49,7 @@ class ShopeeOfferSourceTest {
   void mapsOffersAndMergesDuplicates() {
     Category category = new Category("home", "Home", List.of("air fryer", "broken"),
         Map.of("shopee", List.of(100L), "other", List.of(999L)), 300, 4.5, 1, 3,
-        new Weights(0.25, 0.30, 0.25, 0.10, 0.10));
+        new Weights(0.25, 0.30, 0.25, 0.10, 0.10), List.of());
 
     List<Offer> offers = new ShopeeOfferSource(api, 2).fetch(category);
 

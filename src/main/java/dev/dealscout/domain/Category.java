@@ -15,6 +15,7 @@ import java.util.Map;
  * @param minEarning minimum expected earning per sale, in BRL
  * @param topN how many offers to send per run
  * @param weights score weights
+ * @param hooks headlines for posts of this category, picked per product
  */
 public record Category(
     String key,
@@ -25,11 +26,13 @@ public record Category(
     double minRating,
     double minEarning,
     int topN,
-    Weights weights) {
+    Weights weights,
+    List<String> hooks) {
 
   public Category {
     keywords = keywords == null ? List.of() : List.copyOf(keywords);
     sourceCategories = sourceCategories == null ? Map.of() : Map.copyOf(sourceCategories);
+    hooks = hooks == null ? List.of() : List.copyOf(hooks);
     if (weights == null) {
       throw new IllegalArgumentException("Category " + key + " has no weights");
     }

@@ -19,7 +19,7 @@ public final class TestData {
 
   public static Category category() {
     return new Category("home", "Home", List.of("air fryer"), Map.of(), 300, 4.5, 1.0, 3,
-        new Weights(0.25, 0.30, 0.25, 0.10, 0.10));
+        new Weights(0.25, 0.30, 0.25, 0.10, 0.10), List.of("ACHADINHO PRA CASA"));
   }
 
   public static Snapshot snapshot(Instant at, double price, long sales) {

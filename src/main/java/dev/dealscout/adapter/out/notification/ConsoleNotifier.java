@@ -1,13 +1,15 @@
 package dev.dealscout.adapter.out.notification;
 
+import dev.dealscout.application.port.out.ReviewItem;
 import dev.dealscout.application.port.out.ReviewNotifier;
 import dev.dealscout.domain.Category;
-import dev.dealscout.domain.scoring.ScoredOffer;
 import java.io.PrintStream;
 import java.util.List;
 
-/** Prints the review message. Used when no Telegram bot is configured. */
+/** Prints the review summary and every post. Used when no Telegram bot is configured. */
 public class ConsoleNotifier implements ReviewNotifier {
+
+  private static final String SEPARATOR = "-".repeat(40);
 
   private final PrintStream out;
 
@@ -16,9 +18,18 @@ public class ConsoleNotifier implements ReviewNotifier {
   }
 
   @Override
-  public void send(Category category, List<ScoredOffer> offers) {
-    if (!offers.isEmpty()) {
-      out.println(MessageFormatter.format(category, offers));
+  public void send(Category category, List<ReviewItem> items) {
+    if (items.isEmpty()) {
+      return;
     }
+    out.println(MessageFormatter.summary(category, items));
+    for (ReviewItem item : items) {
+      out.println(SEPARATOR);
+      if (item.post().imageUrl() != null) {
+        out.println("[image] " + item.post().imageUrl());
+      }
+      out.println(item.post().text());
+    }
+    out.println(SEPARATOR);
   }
 }

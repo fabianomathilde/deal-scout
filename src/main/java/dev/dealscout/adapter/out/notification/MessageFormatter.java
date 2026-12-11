@@ -1,14 +1,19 @@
 package dev.dealscout.adapter.out.notification;
 
 import dev.dealscout.domain.Category;
+import dev.dealscout.application.port.out.ReviewItem;
 import dev.dealscout.domain.scoring.ScoredOffer;
 import java.util.List;
 import java.util.Locale;
 
-/** Plain-text review message, one block per offer. */
+/** Plain-text review summary, one block per offer, sent before the posts themselves. */
 public final class MessageFormatter {
 
   private MessageFormatter() {}
+
+  public static String summary(Category category, List<ReviewItem> items) {
+    return format(category, items.stream().map(ReviewItem::offer).toList());
+  }
 
   public static String format(Category category, List<ScoredOffer> offers) {
     StringBuilder text = new StringBuilder();

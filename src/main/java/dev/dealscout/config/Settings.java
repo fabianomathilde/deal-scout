@@ -1,5 +1,6 @@
 package dev.dealscout.config;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 /** Runtime settings, read from environment variables. Secrets never live in the repository. */
@@ -12,7 +13,9 @@ public record Settings(
     String telegramChatId,
     String trackingTag,
     String categoriesFile,
-    int pagesPerQuery) {
+    int pagesPerQuery,
+    String postTemplateFile,
+    Map<String, String> inviteLinks) {
 
   public static final String DEFAULT_SHOPEE_ENDPOINT = "https://open-api.affiliate.shopee.com.br/graphql";
 
@@ -30,7 +33,25 @@ public record Settings(
         env.get("TELEGRAM_CHAT_ID"),
         env.getOrDefault("TRACKING_TAG", "review"),
         env.get("CATEGORIES_FILE"),
-        Integer.parseInt(env.getOrDefault("PAGES_PER_QUERY", "1")));
+        Integer.parseInt(env.getOrDefault("PAGES_PER_QUERY", "1")),
+        env.get("POST_TEMPLATE_FILE"),
+        parseInviteLinks(env.get("INVITE_LINKS")));
+  }
+
+  /** "home=https://a,tech=https://b" to a map of category key to invite link. */
+  static Map<String, String> parseInviteLinks(String value) {
+    Map<String, String> links = new LinkedHashMap<>();
+    if (!notBlank(value)) {
+      return links;
+    }
+    for (String entry : value.split(",")) {
+      int eq = entry.indexOf('=');
+      if (eq <= 0 || eq == entry.length() - 1) {
+        throw new IllegalStateException("INVITE_LINKS entries must look like category=https://...");
+      }
+      links.put(entry.substring(0, eq).strip(), entry.substring(eq + 1).strip());
+    }
+    return links;
   }
 
   public boolean telegramEnabled() {

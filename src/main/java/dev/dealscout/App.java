@@ -14,6 +14,11 @@ import dev.dealscout.application.port.out.ReviewNotifier;
 import dev.dealscout.config.CategoryLoader;
 import dev.dealscout.config.Settings;
 import dev.dealscout.domain.Category;
+import dev.dealscout.domain.post.PostComposer;
+import java.io.FileDescriptor;
+import java.io.FileOutputStream;
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.util.List;
 
@@ -36,13 +41,15 @@ public final class App {
     };
     ReviewNotifier notifier = settings.telegramEnabled()
         ? new TelegramNotifier(settings.telegramBotToken(), settings.telegramChatId())
-        : new ConsoleNotifier(System.out);
+        : new ConsoleNotifier(new PrintStream(new FileOutputStream(FileDescriptor.out), true, StandardCharsets.UTF_8));
     ShopeeOfferSource shopee = new ShopeeOfferSource(
         new ShopeeClient(settings.shopeeEndpoint(), settings.shopeeAppId(), settings.shopeeAppSecret()),
         settings.pagesPerQuery());
 
     CollectOffersUseCase collect = new CollectOffersService(
-        List.of(shopee), List.of(shopee), products, notifier, Clock.systemUTC(), settings.trackingTag());
+        List.of(shopee), List.of(shopee), products, notifier, Clock.systemUTC(), settings.trackingTag(),
+        new PostComposer(CategoryLoader.loadPostTemplate(settings.postTemplateFile())),
+        settings.inviteLinks());
     collect.collect(categories);
 
     if (products instanceof AutoCloseable closeable) {

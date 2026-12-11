@@ -47,6 +47,7 @@ jobs:
       - name: Deploy Cloud Run job
         env:
           TELEGRAM_ENABLED: ${{ vars.TELEGRAM_ENABLED }}
+          INVITE_LINKS: ${{ vars.INVITE_LINKS }}
         run: |
           SECRETS="SHOPEE_APP_ID=shopee-app-id:latest,SHOPEE_APP_SECRET=shopee-app-secret:latest"
           if [ "$TELEGRAM_ENABLED" = "true" ]; then
@@ -57,7 +58,7 @@ jobs:
             --region "$REGION" \
             --image "$IMAGE" \
             --service-account "${{ vars.GCP_RUNTIME_SA }}" \
-            --set-env-vars "STORE=firestore,GOOGLE_CLOUD_PROJECT=$PROJECT" \
+            --set-env-vars "^@^STORE=firestore@GOOGLE_CLOUD_PROJECT=$PROJECT@INVITE_LINKS=$INVITE_LINKS" \
             --set-secrets "$SECRETS" \
             --memory 512Mi \
             --cpu 1 \
