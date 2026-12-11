@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import dev.dealscout.domain.Category;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -12,9 +13,9 @@ class CategoryLoaderTest {
 
   @Test
   void loadsTheBundledCategories() {
-    List<CategoryConfig> categories = CategoryLoader.load(null);
-    assertEquals(List.of("home", "tech"), categories.stream().map(CategoryConfig::key).toList());
-    for (CategoryConfig category : categories) {
+    List<Category> categories = CategoryLoader.load(null);
+    assertEquals(List.of("home", "tech"), categories.stream().map(Category::key).toList());
+    for (Category category : categories) {
       assertFalse(category.keywords().isEmpty());
       assertEquals(1.0, category.weights().sum(), 1e-9);
     }

@@ -40,7 +40,7 @@ score = 100 x (wD*D + wV*V + wG*G + wC*C + wN*N)
 | C, trust | (rating - 4.5) / 0.5, plus 0.2 for an official store, capped at 1 |
 | N, novelty | never sent before, and the offer has an end date |
 
-Weights are set per category in `src/main/resources/categories.json` and must add up to 1.
+Weights are set per category in `src/main/resources/categories.json` and must add up to 1. Each category lists search keywords, used by every source, and optional marketplace category ids under `sourceCategories` (for example `"shopee": [100]`).
 
 On the first run there is no history yet, so velocity is estimated from total sales and the list leans on the reported discount. The ranking gets sharper after about a week of runs.
 
@@ -123,19 +123,36 @@ The scheduler service account needs the Cloud Run Invoker role on the job.
 
 At this size it fits in the free tiers: about 500 products and 8 runs a day are roughly 4,000 Firestore reads and 4,000 writes a day (free up to 50,000 and 20,000), and a few minutes of Cloud Run job time a day. Cloud Scheduler gives 3 free jobs per billing account. Free tiers are shared by every project on the same billing account.
 
-## Project layout
+## Architecture
+
+The code follows a hexagonal (ports and adapters) layout. The core knows nothing about Shopee, Firestore or Telegram; each of those sits behind a port, so a new marketplace or database is a new adapter and the core stays untouched.
+
+```
+                 +--------------------------- core ---------------------------+
+  App (batch) -> | CollectOffersUseCase -> CollectOffersService -> Scorer      | -> OfferSource       <- ShopeeOfferSource
+                 |                          Product, Snapshot, Offer, Category | -> AffiliateLinks    <- ShopeeOfferSource
+                 |                                                             | -> ProductRepository <- Firestore / in-memory
+                 +-------------------------------------------------------------+ -> ReviewNotifier    <- Telegram / console
+```
 
 ```
 src/main/java/dev/dealscout
-  App.java          entry point; runs once and exits
-  config/           settings from the environment, categories and weights
-  domain/           Product and its price/sales snapshots
-  shopee/           Shopee Affiliate API client and request signing
-  store/            Firestore and in-memory storage
-  scoring/          filters and score
-  notify/           Telegram and console review messages
-  job/              one collection run
+  App.java                     composition root and driving adapter; runs once and exits
+  config/                      settings from the environment, categories file
+  domain/                      Product, Snapshot, Offer, Category, Weights
+  domain/scoring/              filters and score (pure functions of the history)
+  application/                 CollectOffersService, the use case
+  application/port/in/         CollectOffersUseCase
+  application/port/out/        OfferSource, AffiliateLinks, ProductRepository, ReviewNotifier
+  adapter/out/shopee/          Shopee Affiliate API client, request signing, offer mapping
+  adapter/out/firestore/       Firestore repository
+  adapter/out/memory/          in-memory repository for local runs and tests
+  adapter/out/notification/    Telegram and console review messages
 ```
+
+`ArchitectureTest` (ArchUnit) fails the build if a dependency points outwards, for example from the domain to an adapter, or from the core to Jackson or the Google Cloud libraries.
+
+To add a marketplace, implement `OfferSource` (and `AffiliateLinks` if it can make links), add its category ids under `sourceCategories` in `categories.json`, and register it in `App`.
 
 ## Notes
 

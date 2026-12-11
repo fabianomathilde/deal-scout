@@ -1,13 +1,14 @@
 package dev.dealscout;
 
-import dev.dealscout.config.CategoryConfig;
-import dev.dealscout.config.Weights;
+import dev.dealscout.domain.Category;
+import dev.dealscout.domain.Weights;
 import dev.dealscout.domain.Product;
 import dev.dealscout.domain.Snapshot;
-import dev.dealscout.shopee.ShopeeOffer;
+import dev.dealscout.domain.Offer;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 
 /** Shared fixtures for tests. */
 public final class TestData {
@@ -16,8 +17,8 @@ public final class TestData {
 
   private TestData() {}
 
-  public static CategoryConfig category() {
-    return new CategoryConfig("home", "Home", List.of("air fryer"), List.of(), 300, 4.5, 1.0, 3,
+  public static Category category() {
+    return new Category("home", "Home", List.of("air fryer"), Map.of(), 300, 4.5, 1.0, 3,
         new Weights(0.25, 0.30, 0.25, 0.10, 0.10));
   }
 
@@ -37,9 +38,9 @@ public final class TestData {
     return product;
   }
 
-  public static ShopeeOffer offer(long itemId, double price, long sales, double rating, double discount) {
-    return new ShopeeOffer(itemId, "Item " + itemId, price, 0.10, sales, rating, discount,
-        "https://img.example/" + itemId, "https://shopee.example/p/" + itemId,
-        "https://shopee.example/o/" + itemId, "Shop", false, null);
+  public static Offer offer(long itemId, double price, long sales, double rating, double discount) {
+    return new Offer("shopee", String.valueOf(itemId), "Item " + itemId, price, 0.10, sales, rating,
+        discount, "https://img.example/" + itemId, "https://shopee.example/o/" + itemId, "Shop",
+        false, null);
   }
 }

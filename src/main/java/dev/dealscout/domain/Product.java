@@ -32,7 +32,24 @@ public final class Product {
   public Product(String source, String sourceItemId) {
     this.source = source;
     this.sourceItemId = sourceItemId;
-    this.id = source + "_" + sourceItemId;
+    this.id = idOf(source, sourceItemId);
+  }
+
+  public static String idOf(String source, String sourceItemId) {
+    return source + "_" + sourceItemId;
+  }
+
+  /** Refreshes the descriptive fields from a new sighting of the offer and records a snapshot. */
+  public void observe(Offer offer, String categoryKey, Instant at) {
+    name = offer.name();
+    category = categoryKey;
+    productUrl = offer.productUrl();
+    imageUrl = offer.imageUrl();
+    shopName = offer.shopName();
+    officialShop = offer.officialShop();
+    offerEndsAt = offer.offerEndsAt();
+    record(new Snapshot(at, offer.price(), offer.totalSales(), offer.rating(),
+        offer.commissionRate(), offer.reportedDiscountRate()));
   }
 
   /** Adds a snapshot and drops the ones older than the history window. */

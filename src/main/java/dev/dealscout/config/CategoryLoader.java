@@ -8,6 +8,7 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import dev.dealscout.domain.Category;
 import java.util.List;
 
 /** Loads category definitions from a JSON file, or from the bundled categories.json. */
@@ -18,9 +19,9 @@ public final class CategoryLoader {
 
   private CategoryLoader() {}
 
-  public static List<CategoryConfig> load(String file) {
+  public static List<Category> load(String file) {
     try (InputStream in = open(file)) {
-      return MAPPER.readValue(in, new TypeReference<List<CategoryConfig>>() {});
+      return MAPPER.readValue(in, new TypeReference<List<Category>>() {});
     } catch (IOException e) {
       throw new UncheckedIOException("Could not read categories from " + describe(file), e);
     }

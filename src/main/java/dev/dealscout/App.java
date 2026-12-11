@@ -1,44 +1,51 @@
 package dev.dealscout;
 
 import com.google.cloud.firestore.FirestoreOptions;
-import dev.dealscout.config.CategoryConfig;
+import dev.dealscout.adapter.out.firestore.FirestoreProductRepository;
+import dev.dealscout.adapter.out.memory.InMemoryProductRepository;
+import dev.dealscout.adapter.out.notification.ConsoleNotifier;
+import dev.dealscout.adapter.out.notification.TelegramNotifier;
+import dev.dealscout.adapter.out.shopee.ShopeeClient;
+import dev.dealscout.adapter.out.shopee.ShopeeOfferSource;
+import dev.dealscout.application.CollectOffersService;
+import dev.dealscout.application.port.in.CollectOffersUseCase;
+import dev.dealscout.application.port.out.ProductRepository;
+import dev.dealscout.application.port.out.ReviewNotifier;
 import dev.dealscout.config.CategoryLoader;
 import dev.dealscout.config.Settings;
-import dev.dealscout.job.CollectJob;
-import dev.dealscout.notify.ConsoleNotifier;
-import dev.dealscout.notify.Notifier;
-import dev.dealscout.notify.TelegramNotifier;
-import dev.dealscout.shopee.ShopeeClient;
-import dev.dealscout.store.FirestoreProductStore;
-import dev.dealscout.store.InMemoryProductStore;
-import dev.dealscout.store.ProductStore;
+import dev.dealscout.domain.Category;
 import java.time.Clock;
 import java.util.List;
 
-/** Entry point of the collection job. Runs once and exits, so it fits a scheduled Cloud Run job. */
+/**
+ * Composition root and driving adapter of the batch job: wires the adapters to the use case,
+ * runs one collection and exits, so it fits a scheduled Cloud Run job.
+ */
 public final class App {
 
   private App() {}
 
   public static void main(String[] args) throws Exception {
     Settings settings = Settings.fromEnvironment();
-    List<CategoryConfig> categories = CategoryLoader.load(settings.categoriesFile());
+    List<Category> categories = CategoryLoader.load(settings.categoriesFile());
 
-    ProductStore store = switch (settings.store()) {
-      case "memory" -> new InMemoryProductStore();
-      case "firestore" -> new FirestoreProductStore(FirestoreOptions.getDefaultInstance().getService());
+    ProductRepository products = switch (settings.store()) {
+      case "memory" -> new InMemoryProductRepository();
+      case "firestore" -> new FirestoreProductRepository(FirestoreOptions.getDefaultInstance().getService());
       default -> throw new IllegalArgumentException("STORE must be firestore or memory");
     };
-    Notifier notifier = settings.telegramEnabled()
+    ReviewNotifier notifier = settings.telegramEnabled()
         ? new TelegramNotifier(settings.telegramBotToken(), settings.telegramChatId())
         : new ConsoleNotifier(System.out);
-    ShopeeClient shopee = new ShopeeClient(
-        settings.shopeeEndpoint(), settings.shopeeAppId(), settings.shopeeAppSecret());
+    ShopeeOfferSource shopee = new ShopeeOfferSource(
+        new ShopeeClient(settings.shopeeEndpoint(), settings.shopeeAppId(), settings.shopeeAppSecret()),
+        settings.pagesPerQuery());
 
-    new CollectJob(shopee, store, notifier, Clock.systemUTC(), settings.trackingTag(),
-        settings.pagesPerQuery()).run(categories);
+    CollectOffersUseCase collect = new CollectOffersService(
+        List.of(shopee), List.of(shopee), products, notifier, Clock.systemUTC(), settings.trackingTag());
+    collect.collect(categories);
 
-    if (store instanceof AutoCloseable closeable) {
+    if (products instanceof AutoCloseable closeable) {
       closeable.close();
     }
   }
