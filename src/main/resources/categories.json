@@ -1,0 +1,24 @@
+[
+  {
+    "key": "home",
+    "label": "Home",
+    "keywords": ["air fryer", "organizador", "panela", "aspirador", "jogo de cama", "luminaria"],
+    "shopeeCategoryIds": [],
+    "minTotalSales": 300,
+    "minRating": 4.5,
+    "minEarning": 1.0,
+    "topN": 10,
+    "weights": { "discount": 0.25, "velocity": 0.30, "earning": 0.25, "trust": 0.10, "novelty": 0.10 }
+  },
+  {
+    "key": "tech",
+    "label": "Tech",
+    "keywords": ["fone bluetooth", "smartwatch", "carregador", "mouse", "teclado", "power bank"],
+    "shopeeCategoryIds": [],
+    "minTotalSales": 100,
+    "minRating": 4.5,
+    "minEarning": 1.0,
+    "topN": 10,
+    "weights": { "discount": 0.35, "velocity": 0.20, "earning": 0.15, "trust": 0.20, "novelty": 0.10 }
+  }
+]

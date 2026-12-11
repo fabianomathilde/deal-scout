@@ -1,1 +1,145 @@
 # deal-scout
+
+deal-scout finds the offers worth sharing in each product category. It does not pick whatever is on sale: it looks for products that are really cheaper than usual, that are selling well right now, and that pay a decent affiliate commission, then sends a short ranked list to a private chat for a person to review.
+
+The first source is the Shopee Affiliate Open API. Other marketplaces can be added behind the same model.
+
+## How it works
+
+Each run is a short batch job:
+
+1. **Collect.** For every category in `categories.json`, query the Shopee Affiliate API by keyword and by category id, sorted by sales.
+2. **Record.** Upsert one record per product and append a snapshot of price, total sales, rating and commission. The last 30 days of snapshots live inside the product record, so a run costs one read and one write per product.
+3. **Filter.** Drop products that fail any rule below.
+4. **Score.** Rank what is left from 0 to 100.
+5. **Review.** Create a short affiliate link for the top N of each category and send the list to a private Telegram chat (or print it). Nothing is published automatically.
+
+### Filters
+
+| Rule | Default |
+| --- | --- |
+| Rating | at least 4.5 |
+| Total sales | at least 300 (home) / 100 (tech) |
+| Earning per sale (price x commission) | at least R$ 1.00 |
+| Real discount, once 7 days of history exist | price below the product's own 30-day median |
+| Fake discount | rejected when the marketplace reports 20%+ off but the price is within 5% of the median |
+| Inflated before the sale | rejected when the price was raised 15%+ above the median in the last 15 days |
+| Already sent | not sent again for 7 days |
+
+### Score
+
+```
+score = 100 x (wD*D + wV*V + wG*G + wC*C + wN*N)
+```
+
+| Signal | Meaning |
+| --- | --- |
+| D, discount | 1 - price / 30-day median; 40% or more counts as full. With less than 7 days of history, the reported discount is used at half weight. |
+| V, velocity | sales per day over the last 3 days, as a percentile within the category |
+| G, earning | price x commission rate, as a percentile within the category |
+| C, trust | (rating - 4.5) / 0.5, plus 0.2 for an official store, capped at 1 |
+| N, novelty | never sent before, and the offer has an end date |
+
+Weights are set per category in `src/main/resources/categories.json` and must add up to 1.
+
+On the first run there is no history yet, so velocity is estimated from total sales and the list leans on the reported discount. The ranking gets sharper after about a week of runs.
+
+## Requirements
+
+- Java 21 and Maven 3.9
+- A Shopee affiliate account with Open API access (App ID and secret)
+- Optional: a Telegram bot and the id of the private chat that receives the review list
+- For production: a Google Cloud project with Firestore, Cloud Run, Cloud Scheduler, Artifact Registry and Secret Manager
+
+## Configuration
+
+All settings come from environment variables. Secrets never go in the repository. See `.env.example`.
+
+| Variable | Required | Default | Notes |
+| --- | --- | --- | --- |
+| `SHOPEE_APP_ID` | yes | | |
+| `SHOPEE_APP_SECRET` | yes | | |
+| `SHOPEE_ENDPOINT` | no | Shopee Brazil endpoint | |
+| `STORE` | no | `firestore` | `memory` keeps nothing between runs |
+| `TELEGRAM_BOT_TOKEN` | no | | with `TELEGRAM_CHAT_ID`, sends the list to Telegram; otherwise it is printed |
+| `TELEGRAM_CHAT_ID` | no | | |
+| `TRACKING_TAG` | no | `review` | first sub id on every affiliate link; the category key is the second |
+| `CATEGORIES_FILE` | no | bundled file | path to your own `categories.json` |
+| `PAGES_PER_QUERY` | no | `1` | pages of 50 offers per keyword and category id |
+
+## Run locally
+
+Build and test:
+
+```bash
+mvn verify
+```
+
+Quick run without a database:
+
+```bash
+set -a; source .env; set +a
+STORE=memory java -jar target/deal-scout.jar
+```
+
+With the Firestore emulator, so history is kept between runs:
+
+```bash
+gcloud emulators firestore start --host-port=localhost:8080
+# in another terminal
+export FIRESTORE_EMULATOR_HOST=localhost:8080
+export GOOGLE_CLOUD_PROJECT=deal-scout-local
+STORE=firestore java -jar target/deal-scout.jar
+```
+
+## Deploy (production only)
+
+The workflow in `.github/workflows/ci.yml` runs the tests on every push and pull request. On a push to `main` it also builds the image and deploys a Cloud Run job, once the repository variables below exist. It signs in with Workload Identity Federation, so no key file is stored in GitHub.
+
+One-time setup in a dedicated Google Cloud project:
+
+1. Enable the Firestore, Cloud Run, Cloud Scheduler, Artifact Registry, Secret Manager and IAM Credentials APIs.
+2. Create a Firestore database in Native mode and an Artifact Registry Docker repository named `deal-scout`.
+3. Create the secrets `shopee-app-id` and `shopee-app-secret` (and `telegram-bot-token` and `telegram-chat-id` if you use Telegram).
+4. Create two service accounts: a runtime account with Firestore User and Secret Manager Secret Accessor, and a deploy account with Cloud Run Admin, Artifact Registry Writer and Service Account User on the runtime account.
+5. Create a Workload Identity pool and provider for GitHub, limited to this repository, and let it impersonate the deploy account.
+6. Add these repository variables in GitHub: `GCP_PROJECT_ID`, `GCP_REGION` (default `southamerica-east1`), `GCP_WIF_PROVIDER`, `GCP_DEPLOY_SA`, `GCP_RUNTIME_SA`, and `TELEGRAM_ENABLED=true` if you use Telegram.
+
+Then schedule the job, for example every two hours from 8:00 to 22:00 in São Paulo time:
+
+```bash
+gcloud scheduler jobs create http deal-scout-runs \
+  --location southamerica-east1 \
+  --schedule "0 8-22/2 * * *" \
+  --time-zone "America/Sao_Paulo" \
+  --uri "https://run.googleapis.com/v2/projects/PROJECT_ID/locations/southamerica-east1/jobs/deal-scout:run" \
+  --http-method POST \
+  --oauth-service-account-email SCHEDULER_SA_EMAIL
+```
+
+The scheduler service account needs the Cloud Run Invoker role on the job.
+
+### Cost
+
+At this size it fits in the free tiers: about 500 products and 8 runs a day are roughly 4,000 Firestore reads and 4,000 writes a day (free up to 50,000 and 20,000), and a few minutes of Cloud Run job time a day. Cloud Scheduler gives 3 free jobs per billing account. Free tiers are shared by every project on the same billing account.
+
+## Project layout
+
+```
+src/main/java/dev/dealscout
+  App.java          entry point; runs once and exits
+  config/           settings from the environment, categories and weights
+  domain/           Product and its price/sales snapshots
+  shopee/           Shopee Affiliate API client and request signing
+  store/            Firestore and in-memory storage
+  scoring/          filters and score
+  notify/           Telegram and console review messages
+  job/              one collection run
+```
+
+## Notes
+
+- Uses only the official Shopee Affiliate API. No scraping.
+- Affiliate links carry sub ids (`TRACKING_TAG`, category key), so sales can be traced back to the list they came from.
+- Review before sharing: prices change, and the score is a filter, not a guarantee.
+

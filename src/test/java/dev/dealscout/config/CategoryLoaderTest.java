@@ -1,0 +1,30 @@
+package dev.dealscout.config;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+
+class CategoryLoaderTest {
+
+  @Test
+  void loadsTheBundledCategories() {
+    List<CategoryConfig> categories = CategoryLoader.load(null);
+    assertEquals(List.of("home", "tech"), categories.stream().map(CategoryConfig::key).toList());
+    for (CategoryConfig category : categories) {
+      assertFalse(category.keywords().isEmpty());
+      assertEquals(1.0, category.weights().sum(), 1e-9);
+    }
+  }
+
+  @Test
+  void requiresShopeeCredentials() {
+    assertThrows(IllegalStateException.class, () -> Settings.from(Map.of("SHOPEE_APP_ID", "1")));
+    Settings settings = Settings.from(Map.of("SHOPEE_APP_ID", "1", "SHOPEE_APP_SECRET", "x"));
+    assertEquals("firestore", settings.store());
+    assertFalse(settings.telegramEnabled());
+  }
+}

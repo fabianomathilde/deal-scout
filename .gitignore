@@ -1,0 +1,10 @@
+target/
+*.db
+*.sqlite
+.env
+.env.*
+!.env.example
+*.iml
+.idea/
+.vscode/
+service-account*.json
