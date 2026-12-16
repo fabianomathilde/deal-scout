@@ -68,7 +68,7 @@ https://channel-invite-link
 
 ## Requirements
 
-- Java 21 and Maven 3.9
+- Java 21 (Maven comes with the wrapper)
 - A Shopee affiliate account with Open API access (App ID and secret)
 - Optional: a Telegram bot and the id of the private chat that receives the review list
 - For production: a Google Cloud project with Firestore, Cloud Run, Cloud Scheduler, Artifact Registry and Secret Manager
@@ -93,28 +93,50 @@ All settings come from environment variables. Secrets never go in the repository
 
 ## Run locally
 
-Build and test:
+You only need Java 21. The Maven wrapper (`./mvnw`, or `mvnw.cmd` on Windows) downloads Maven on first use.
 
-```bash
-mvn verify
-```
+1. Create your local settings file and fill in the App ID and secret from the Open API page of the Shopee affiliate portal:
 
-Quick run without a database:
+   ```bash
+   cp .env.example .env
+   ```
 
-```bash
-set -a; source .env; set +a
-STORE=memory java -jar target/deal-scout.jar
-```
+   `.env` is git-ignored. On start the app reads it from the current folder; real environment variables win over it, so production never depends on the file. Keep `STORE=memory` for a first run.
 
-With the Firestore emulator, so history is kept between runs:
+2. Build and run the tests:
+
+   ```bash
+   ./mvnw verify
+   ```
+
+3. Run once:
+
+   ```bash
+   java -jar target/deal-scout.jar
+   ```
+
+   With no Telegram settings, the ranked list and the posts are printed to the terminal. Each run makes about one API call per keyword and category id, plus one short link per offer sent.
+
+With the Firestore emulator, so history is kept between runs (needs the Google Cloud CLI):
 
 ```bash
 gcloud emulators firestore start --host-port=localhost:8080
-# in another terminal
+# in another terminal, with STORE=firestore in .env
 export FIRESTORE_EMULATOR_HOST=localhost:8080
 export GOOGLE_CLOUD_PROJECT=deal-scout-local
-STORE=firestore java -jar target/deal-scout.jar
+java -jar target/deal-scout.jar
 ```
+
+### First-run errors
+
+| Shopee code | Meaning | What to check |
+| --- | --- | --- |
+| 10020 | Invalid signature or credential, or request expired | `SHOPEE_APP_ID` and `SHOPEE_APP_SECRET` in `.env` (no spaces or quotes left over), and that the computer clock is set automatically |
+| 10031, 10035 | No access to the Open API | Open API access in the affiliate portal |
+| 10032 to 10034 | Affiliate account problem | The affiliate account itself |
+| 10030 | Rate limit | Wait and run again; the client already retries twice |
+
+`Missing environment variable SHOPEE_APP_ID` means `.env` is not in the folder you ran the command from.
 
 ## Deploy (production only)
 

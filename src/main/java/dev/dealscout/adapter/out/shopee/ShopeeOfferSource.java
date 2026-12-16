@@ -57,7 +57,7 @@ public class ShopeeOfferSource implements OfferSource, AffiliateLinks {
     try {
       return Optional.ofNullable(api.shortLink(productUrl, trackingTags));
     } catch (ShopeeApiException e) {
-      LOG.warning(() -> "short link failed with code " + e.code());
+      LOG.warning(() -> "short link failed: " + e.getMessage());
       return Optional.empty();
     }
   }
@@ -76,7 +76,7 @@ public class ShopeeOfferSource implements OfferSource, AffiliateLinks {
         offers.putIfAbsent(offer.itemId(), offer);
       }
     } catch (ShopeeApiException e) {
-      LOG.warning(() -> category.key() + ": " + query + " failed with code " + e.code());
+      LOG.warning(() -> category.key() + ": " + query + " failed: " + e.getMessage());
     }
   }
 }

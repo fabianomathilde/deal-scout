@@ -22,7 +22,7 @@ public class ShopeeClient implements ShopeeApi {
   public static final int SORT_BY_COMMISSION = 5;
 
   private static final String OFFER_FIELDS =
-      "itemId productName price priceMin commissionRate sales ratingStar priceDiscountRate"
+      "itemId productName priceMin priceMax commissionRate sales ratingStar priceDiscountRate"
           + " imageUrl productLink offerLink shopName shopType periodEndTime";
 
   private static final int MAX_ATTEMPTS = 3;
@@ -134,7 +134,7 @@ public class ShopeeClient implements ShopeeApi {
   static ShopeeOffer toOffer(JsonNode node) {
     double price = number(node, "priceMin");
     if (price <= 0) {
-      price = number(node, "price");
+      price = number(node, "priceMax");
     }
     long periodEnd = (long) number(node, "periodEndTime");
     return new ShopeeOffer(

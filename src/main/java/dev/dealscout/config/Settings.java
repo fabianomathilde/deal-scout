@@ -1,5 +1,6 @@
 package dev.dealscout.config;
 
+import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -19,8 +20,9 @@ public record Settings(
 
   public static final String DEFAULT_SHOPEE_ENDPOINT = "https://open-api.affiliate.shopee.com.br/graphql";
 
+  /** Environment variables, completed by a {@code .env} file in the working directory if present. */
   public static Settings fromEnvironment() {
-    return from(System.getenv());
+    return from(DotEnv.merge(Path.of(".env"), System.getenv()));
   }
 
   public static Settings from(Map<String, String> env) {
@@ -52,6 +54,13 @@ public record Settings(
       links.put(entry.substring(0, eq).strip(), entry.substring(eq + 1).strip());
     }
     return links;
+  }
+
+  /** Never prints the secrets, in case settings end up in a log. */
+  @Override
+  public String toString() {
+    return "Settings[store=" + store + ", endpoint=" + shopeeEndpoint + ", trackingTag=" + trackingTag
+        + ", pagesPerQuery=" + pagesPerQuery + ", telegram=" + telegramEnabled() + "]";
   }
 
   public boolean telegramEnabled() {

@@ -60,11 +60,11 @@ class ShopeeClientTest {
   void parsesOffersAndSignsTheExactBody() throws Exception {
     responses.add("""
         {"data":{"productOfferV2":{"nodes":[
-          {"itemId":"22334455","productName":"Air fryer 4L","price":"199.90","priceMin":"189.90",
+          {"itemId":"22334455","productName":"Air fryer 4L","priceMax":"199.90","priceMin":"189.90",
            "commissionRate":"0.08","sales":1520,"ratingStar":"4.9","priceDiscountRate":25,
            "imageUrl":"https://img/1","productLink":"https://p/1","offerLink":"https://o/1",
            "shopName":"Store","shopType":[1,4],"periodEndTime":1767225600},
-          {"itemId":99,"productName":"Mug","price":"20","commissionRate":0.1,"sales":"10",
+          {"itemId":99,"productName":"Mug","priceMax":"20","commissionRate":0.1,"sales":"10",
            "ratingStar":4.5,"priceDiscountRate":0,"shopType":2}
         ]}}}""");
 
@@ -88,6 +88,14 @@ class ShopeeClientTest {
     String query = new ObjectMapper().readTree(body).path("query").asText();
     assertTrue(query.contains("keyword: \"air \\\"fryer\\\"\""), query);
     assertTrue(query.contains("sortType: 2"));
+    // Only fields documented for productOfferV2; an unknown field fails the whole query.
+    java.util.Set<String> documented = java.util.Set.of("itemId", "productName", "priceMin", "priceMax",
+        "commissionRate", "sales", "ratingStar", "priceDiscountRate", "imageUrl", "productLink", "offerLink",
+        "shopName", "shopType", "periodEndTime");
+    String fields = query.substring(query.indexOf("nodes {") + 7, query.indexOf("}", query.indexOf("nodes {")));
+    for (String field : fields.trim().split("\\s+")) {
+      assertTrue(documented.contains(field), "undocumented field " + field);
+    }
     assertEquals(new ShopeeSigner("app", "key").authorization(NOW.getEpochSecond(), body),
         authorizations.get(0));
   }
